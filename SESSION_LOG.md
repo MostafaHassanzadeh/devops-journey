@@ -601,6 +601,66 @@ Killing the Docker Desktop process is unrelated to this and doesn't fix it.
 
 ---
 
+## Task 7 — Push the project to GitHub
+
+```bash
+git add .
+git commit -m "create image and run in container"
+git push origin main
+```
+→ Success — the project (including the `dockerfile`, the updated `app.py`,
+and both log files) is now on GitHub at `origin/main`.
+
+---
+
+## Task 8 — Rebuild the image and run the container again
+
+After pushing, I rebuilt the image from the latest code and ran a fresh
+container, this time double-checking the port mapping after the `500`
+typo from Task 6.
+
+```bash
+docker stop devops-container && docker rm devops-container
+```
+```
+devops-container
+devops-container
+```
+→ Removed the old container first so the name `devops-container` was free
+to reuse.
+
+```bash
+docker build -t devops-journey .
+```
+→ Succeeded, mostly from cache since only the app code had changed since
+the last build:
+```
+#7 [3/5] COPY requirements.txt .
+#7 CACHED
+#8 [4/5] RUN pip install --no-cache-dir -r requirements.txt
+#8 CACHED
+#9 [5/5] COPY . .
+#9 DONE 0.1s
+#10 naming to docker.io/library/devops-journey:latest done
+```
+
+```bash
+docker run -d -p 5005:5005 --name devops-container devops-journey
+```
+→ This time I mapped `5005:5005` correctly.
+
+```bash
+docker ps
+```
+```
+CONTAINER ID   IMAGE            COMMAND            CREATED         STATUS         PORTS                    NAMES
+4b8f42c7ca3d   devops-journey   "python3 app.py"   9 seconds ago   Up 8 seconds   0.0.0.0:5005->5005/tcp   devops-container
+```
+→ Confirmed the port mapping is `0.0.0.0:5005->5005/tcp` this time, and
+`curl http://127.0.0.1:5005/` returned `200` with the latest page content.
+
+---
+
 ## Summary of real errors I ran into
 
 | # | Error | Cause | Fix |

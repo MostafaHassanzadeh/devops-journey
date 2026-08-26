@@ -200,6 +200,15 @@
                     <li>• اجرای container</li>
                 </ul>
             </div>
+            <div class="task">
+                <span class="badge pending">⏳</span>
+                راه‌اندازی CI/CD Pipeline (مرحله بعد)
+                <ul class="subtasks">
+                    <li>• اجرای تست‌ها (در صورت وجود)</li>
+                    <li>• ساخت Docker image</li>
+                    <li>• انتشار image در Docker Hub (اختیاری اما توصیه می‌شود)</li>
+                </ul>
+            </div>
         </div>
         
         <section class="session-log">
@@ -480,6 +489,38 @@ abc3f2c04c8a
 Deleted: sha256:027d2c4ab6e5829b7ee11c7c2362d1b02d4c7f56920e71205301d3279f1ececd</code></pre>
 
             <p><strong>نتیجه‌ای که ازش گرفتم:</strong> این جور تداخل‌های <code>docker rmi</code> تقریباً همیشه یعنی یک container متوقف‌شده (نه فقط در حال اجرا) هنوز به image اشاره داره. راه‌حل اینه که با <code>docker ps -a</code> (نه فقط <code>docker ps</code>) همه containerهایی که ازش استفاده می‌کنن رو پیدا کنم و با <code>docker rm</code> پاکشون کنم، بعد <code>docker rmi</code> موفق می‌شه. کشتن پردازش Docker Desktop هیچ ربطی به این مشکل نداره و حلش نمی‌کنه.</p>
+
+            <h3>وظیفه ۷ — آپلود پروژه روی گیت‌هاب</h3>
+            <pre><code>git add .
+git commit -m "create image and run in container"
+git push origin main</code></pre>
+            <p>→ <span class="result-ok">موفقیت</span> — پروژه (شامل <code>dockerfile</code>، <code>app.py</code> آپدیت‌شده، و هر دو فایل مستندات) روی گیت‌هاب و روی <code>origin/main</code> قرار گرفت.</p>
+
+            <h3>وظیفه ۸ — ساخت دوباره image و اجرای دوباره container</h3>
+            <p>بعد از push، image رو از روی آخرین نسخه کد دوباره ساختم و یک container تازه اجرا کردم، این‌بار با دقت بیشتر روی نگاشت پورت بعد از تایپوی <code>500</code> در وظیفه ۶.</p>
+
+            <pre><code>docker stop devops-container && docker rm devops-container</code></pre>
+            <pre><code>devops-container
+devops-container</code></pre>
+            <p>→ اول container قدیمی رو پاک کردم تا اسم <code>devops-container</code> برای استفاده دوباره آزاد بشه.</p>
+
+            <pre><code>docker build -t devops-journey .</code></pre>
+            <p>→ موفق شد، بیشتر از کش استفاده کرد چون فقط کد برنامه از آخرین build تغییر کرده بود:</p>
+            <pre><code>#7 [3/5] COPY requirements.txt .
+#7 CACHED
+#8 [4/5] RUN pip install --no-cache-dir -r requirements.txt
+#8 CACHED
+#9 [5/5] COPY . .
+#9 DONE 0.1s
+#10 naming to docker.io/library/devops-journey:latest done</code></pre>
+
+            <pre><code>docker run -d -p 5005:5005 --name devops-container devops-journey</code></pre>
+            <p>→ این‌بار <code>5005:5005</code> رو درست نگاشت دادم.</p>
+
+            <pre><code>docker ps</code></pre>
+            <pre><code>CONTAINER ID   IMAGE            COMMAND            CREATED         STATUS         PORTS                    NAMES
+4b8f42c7ca3d   devops-journey   "python3 app.py"   9 seconds ago   Up 8 seconds   0.0.0.0:5005->5005/tcp   devops-container</code></pre>
+            <p>→ تأیید کردم که این‌بار نگاشت پورت <code>0.0.0.0:5005->5005/tcp</code> درسته، و <code>curl http://127.0.0.1:5005/</code> کد <code>200</code> با آخرین محتوای صفحه برگردوند.</p>
 
             <h3>خلاصه خطاهای واقعی رخ‌داده</h3>
             <table class="log-table">
