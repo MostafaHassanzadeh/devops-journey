@@ -206,7 +206,7 @@
                 <ul class="subtasks">
                     <li>✅ اجرای تست‌ها (در صورت وجود) — workflow و تست نوشته و push شد</li>
                     <li>• ساخت Docker image (به‌صورت خودکار در CI)</li>
-                    <li>• انتشار image در Docker Hub (اختیاری اما توصیه می‌شود)</li>
+                    <li>⚠️ انتشار image در Docker Hub — workflow نوشته شد، ولی اجرا با شکست در مرحله Login مواجه شد (حل‌نشده)</li>
                 </ul>
             </div>
         </div>
@@ -598,6 +598,95 @@ git push origin main</code></pre>
                 فایل‌ها رو با پیام دیگه‌ای (<code>"create test unit"</code>)
                 commit و push کردم و الان روی <code>origin/main</code> هستن.
             </div>
+
+            <h3>وظیفه ۱۰ — انتشار خودکار image در Docker Hub</h3>
+            <p>اول توی Docker Hub یک Access Token ساختم:</p>
+            <ol style="font-size:14px; line-height:1.9;">
+                <li>وارد hub.docker.com شدم</li>
+                <li>روی عکس پروفایل کلیک کردم ← Account Settings</li>
+                <li>از منوی سمت چپ Security رو انتخاب کردم</li>
+                <li>روی New Access Token کلیک کردم</li>
+                <li>یک اسم وارد کردم (<code>github-actions</code>)</li>
+                <li>دسترسی Read &amp; Write رو انتخاب کردم</li>
+                <li>روی Generate کلیک کردم و توکن رو کپی کردم</li>
+            </ol>
+
+            <p>بعد این توکن رو به‌عنوان Secret به مخزن گیت‌هابم اضافه کردم (Settings ← Secrets and variables ← Actions ← New repository secret)، با دو تا نام:</p>
+            <table class="log-table">
+                <tr><th>Name</th><th>Value</th></tr>
+                <tr><td><code>DOCKER_USERNAME</code></td><td>نام کاربری Docker Hub خودم</td></tr>
+                <tr><td><code>DOCKER_TOKEN</code></td><td>توکنی که از Docker Hub کپی کردم</td></tr>
+            </table>
+
+            <div class="vim-note">
+                🔒 <strong>نکته امنیتی:</strong> موقع مستندسازی این مرحله، مقدار
+                واقعی توکن رو تایپ کرده بودم و به‌طور کامل تو یک پیام رد و بدل
+                شد — حتی با اینکه هیچ‌وقت داخل هیچ فایلی commit نشد (خود فایل
+                workflow فقط از <code>${% raw %}{{ secrets.DOCKER_TOKEN }}{% endraw %}</code>
+                استفاده می‌کنه، نه مقدار خام)، همون توکن رو به‌عنوان compromise‌شده
+                در نظر گرفتم و باید از Docker Hub یک توکن جدید بسازم و این
+                Secret رو جایگزین کنم. مقدار واقعی توکن رو عمداً اینجا
+                نمی‌نویسم.
+            </div>
+
+            <p>بعد فایل workflow دوم رو نوشتم:</p>
+            <pre><code>vim .github/workflows/docker-publish.yml</code></pre>
+            <pre><code>{% raw %}name: Build and Push Docker Image
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:  # اجازه اجرای دستی هم میده
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v3
+
+    - name: Set up Docker Buildx
+      uses: docker/setup-buildx-action@v2
+
+    - name: Login to Docker Hub
+      uses: docker/login-action@v2
+      with:
+        username: ${{ secrets.DOCKER_USERNAME }}
+        password: ${{ secrets.DOCKER_TOKEN }}
+
+    - name: Build and push
+      uses: docker/build-push-action@v4
+      with:
+        context: .
+        push: true
+        tags: ${{ secrets.DOCKER_USERNAME }}/devops-journey:latest{% endraw %}</code></pre>
+
+            <pre><code>git add .github/workflows/docker-publish.yml
+git commit -m "ci: add workflow to build and push Docker image to Docker Hub"
+git push origin main</code></pre>
+            <p>→ کامیت <code>bc2834b</code> با موفقیت push شد.</p>
+
+            <h4>خطا — اجرای workflow با شکست مواجه شد</h4>
+            <p>برای اینکه مطمئن بشم واقعاً روی Docker Hub منتشر شده، به‌جای اینکه فقط حدس بزنم، تب Actions گیت‌هاب رو از طریق API چک کردم:</p>
+            <pre><code>GET https://api.github.com/repos/MostafaHassanzadeh/devops-journey/actions/workflows/docker-publish.yml/runs</code></pre>
+            <p>→ <span class="result-fail">نتیجه: failure</span> — اجرای workflow با شکست کامل شده بود، نه موفقیت.</p>
+            <pre><code>GET https://api.github.com/repos/MostafaHassanzadeh/devops-journey/actions/runs/33022306841/jobs</code></pre>
+            <p>→ جزئیات مرحله‌به‌مرحله job:</p>
+            <pre><code>1. Set up job              — success
+2. Checkout code           — success
+3. Set up Docker Buildx    — success
+4. Login to Docker Hub     — FAILURE
+5. Build and push          — skipped
+6-9. مراحل پایانی          — success</code></pre>
+            <p><strong>تشخیص:</strong> workflow دقیقاً روی مرحله <code>Login to Docker Hub</code> شکست خورد و مرحله build/push اصلاً اجرا نشد — یعنی هیچ image ای هنوز روی Docker Hub منتشر نشده. علت این‌جور شکست تقریباً همیشه یکی از این‌هاست:</p>
+            <ul>
+                <li>Secret های <code>DOCKER_USERNAME</code> یا <code>DOCKER_TOKEN</code> اصلاً روی گیت‌هاب ذخیره نشدن</li>
+                <li>اسم Secret دقیق نبوده (حساس به بزرگ/کوچیک بودن حروف)</li>
+                <li>موقع کپی/پیست توکن، فاصله یا خط جدید اضافه اومده</li>
+                <li>خود توکن نامعتبر یا revoke شده</li>
+            </ul>
+            <p>این یک مورد باز و حل‌نشده‌ست — چون تنظیمات Secrets توی گیت‌هاب هستن و من از این‌جا بهشون دسترسی مستقیم ندارم، باید خودم توی Settings ← Secrets and variables ← Actions مقدار این دو Secret رو (ترجیحاً با توکن تازه، چون توکن قبلی رو compromise‌شده در نظر گرفتم) دوباره چک/ست کنم و بعد از تب Actions، workflow رو دستی دوباره اجرا کنم (چون <code>workflow_dispatch</code> توی فایل فعاله).</p>
 
             <h3>خلاصه خطاهای واقعی رخ‌داده</h3>
             <table class="log-table">

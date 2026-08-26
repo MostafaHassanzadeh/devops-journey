@@ -756,6 +756,124 @@ and they're now on `origin/main`.
 
 ---
 
+## Task 10 — Publish the image to Docker Hub automatically
+
+First I created an access token on Docker Hub:
+
+1. Signed in at hub.docker.com
+2. Clicked my profile picture → Account Settings
+3. Went to Security in the left menu
+4. Clicked New Access Token
+5. Named it `github-actions`
+6. Chose Read & Write access
+7. Clicked Generate and copied the token
+
+Then added it as a secret to my GitHub repo (Settings → Secrets and
+variables → Actions → New repository secret):
+
+| Name | Value |
+|---|---|
+| `DOCKER_USERNAME` | my Docker Hub username |
+| `DOCKER_TOKEN` | the token I copied from Docker Hub |
+
+**Security note:** while documenting this step I typed the actual token
+value into a chat message. It never ended up committed anywhere — the
+workflow file below correctly reads it from
+`${{ secrets.DOCKER_TOKEN }}`, never a literal value — but I'm treating
+that token as compromised anyway since it was typed out in plaintext. I
+need to generate a fresh one on Docker Hub and replace this secret. I'm
+deliberately not writing the real token value here.
+
+Then wrote the second workflow file:
+
+```bash
+vim .github/workflows/docker-publish.yml
+```
+
+```yaml
+name: Build and Push Docker Image
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:  # اجازه اجرای دستی هم میده
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v3
+
+    - name: Set up Docker Buildx
+      uses: docker/setup-buildx-action@v2
+
+    - name: Login to Docker Hub
+      uses: docker/login-action@v2
+      with:
+        username: ${{ secrets.DOCKER_USERNAME }}
+        password: ${{ secrets.DOCKER_TOKEN }}
+
+    - name: Build and push
+      uses: docker/build-push-action@v4
+      with:
+        context: .
+        push: true
+        tags: ${{ secrets.DOCKER_USERNAME }}/devops-journey:latest
+```
+
+```bash
+git add .github/workflows/docker-publish.yml
+git commit -m "ci: add workflow to build and push Docker image to Docker Hub"
+git push origin main
+```
+→ Pushed successfully as commit `bc2834b`.
+
+### Error — the workflow run actually failed
+
+Rather than assume it worked, I checked the real run status through the
+GitHub API instead of guessing:
+
+```
+GET https://api.github.com/repos/MostafaHassanzadeh/devops-journey/actions/workflows/docker-publish.yml/runs
+```
+→ **Result: failure.** The run completed, but with a failure conclusion,
+not success.
+
+```
+GET https://api.github.com/repos/MostafaHassanzadeh/devops-journey/actions/runs/33022306841/jobs
+```
+→ Step-by-step breakdown:
+```
+1. Set up job              — success
+2. Checkout code           — success
+3. Set up Docker Buildx    — success
+4. Login to Docker Hub     — FAILURE
+5. Build and push          — skipped
+6-9. cleanup/post steps    — success
+```
+
+**Diagnosis:** the workflow failed exactly at the `Login to Docker Hub`
+step, so `Build and push` never ran — no image has actually been
+published to Docker Hub yet. A failure at this specific step almost always
+means one of:
+- `DOCKER_USERNAME` or `DOCKER_TOKEN` was never actually saved as a repo
+  secret
+- the secret name doesn't match exactly (case-sensitive)
+- stray whitespace/newline got pasted in along with the token
+- the token itself is invalid or already revoked
+
+This is still an **open, unresolved item** — the secrets live in GitHub
+repo settings, which I don't have direct access to from here, so I need to
+go re-check/re-set `DOCKER_USERNAME` and `DOCKER_TOKEN` myself under
+Settings → Secrets and variables → Actions (ideally with a freshly
+generated token, since I'm treating the previous one as compromised), then
+manually re-trigger the workflow from the Actions tab (`workflow_dispatch`
+is enabled in the file for exactly this).
+
+---
+
 ## Summary of real errors I ran into
 
 | # | Error | Cause | Fix |
