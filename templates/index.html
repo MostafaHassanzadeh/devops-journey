@@ -190,11 +190,11 @@
                     <li>• اجرای سرور توسعه</li>
                 </ul>
             </div>
-            <div class="task">
-                <span class="badge pending">⏳</span>
-                کانتینری‌سازی با Docker (مرحله بعد)
+            <div class="task done">
+                <span class="badge done">✅</span>
+                کانتینری‌سازی با Docker
                 <ul class="subtasks">
-                    <li>• نصب Docker</li>
+                    <li>• نصب Docker Desktop</li>
                     <li>• نوشتن Dockerfile</li>
                     <li>• ساخت image</li>
                     <li>• اجرای container</li>
@@ -342,6 +342,145 @@ Port 5005 is in use by another program.</code></pre>
             <pre><code>sleep 1 && curl -s http://127.0.0.1:5005/ | grep -A2 "subtasks" | head -20</code></pre>
             <p>→ دیدم هر چهار فهرست زیروظیفه به‌درستی زیر عنوان اصلی خودشون نمایش داده شدن.</p>
 
+            <h3>وظیفه ۵ — کانتینری‌سازی با Docker</h3>
+            <p>Docker Desktop از قبل روی سیستمم نصب بود، پس یک فایل به اسم <code>dockerfile</code> در مسیر پروژه ساختم:</p>
+            <pre><code># استفاده از تصویر پایه Python 3.12 (سبک و سریع)
+FROM python:3.12-slim
+
+# تنظیم working directory داخل container
+WORKDIR /app
+
+# کپی کردن فایل requirements.txt اول (برای استفاده از کش لایه‌ها)
+COPY requirements.txt .
+
+# نصب وابستگی‌ها
+RUN pip install --no-cache-dir -r requirements.txt
+
+# کپی کردن تمام کدهای پروژه به container
+COPY . .
+
+# پورت 5005 رو برای خارج از container باز میکنیم
+EXPOSE 5005
+
+# دستور اجرای برنامه
+CMD ["python3", "app.py"]</code></pre>
+
+            <p>بعد این‌جوری ازش build گرفتم:</p>
+            <pre><code>docker build -t devops-journey .</code></pre>
+            <p>→ <span class="result-ok">همون بار اول موفق شد</span>، بدون هیچ خطایی:</p>
+            <pre><code>[+] Building 80.4s (10/10) FINISHED
+ => [internal] load build definition from dockerfile
+ => [internal] load metadata for docker.io/library/python:3.12-slim
+ => [1/5] FROM docker.io/library/python:3.12-slim@sha256:7a8b475...
+ => [internal] load build context
+ => [2/5] WORKDIR /app
+ => [3/5] COPY requirements.txt .
+ => [4/5] RUN pip install --no-cache-dir -r requirements.txt
+ => [5/5] COPY . .
+ => exporting to image
+ => => naming to docker.io/library/devops-journey:latest</code></pre>
+
+            <p>با این دستور تأیید کردم که image ساخته شده:</p>
+            <pre><code>docker images</code></pre>
+            <pre><code>REPOSITORY       TAG       IMAGE ID       CREATED              SIZE
+devops-journey   latest    4a15a77065df   About a minute ago   246MB</code></pre>
+
+            <p>بعد container رو با نگاشت پورت اجرا کردم:</p>
+            <pre><code>docker run -p 5005:5005 devops-journey</code></pre>
+            <p><code>-p 5005:5005</code> یعنی پورت 5005 روی سیستم میزبان (host) رو به پورت 5005 داخل container متصل می‌کنه.</p>
+            <p>→ <span class="result-ok">موفقیت</span> — همون‌طور که خودم داخل container دیدم، Flask درست بالا اومد:</p>
+            <pre><code> * Serving Flask app 'app'
+ * Debug mode: on
+WARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.
+ * Running on all addresses (0.0.0.0)
+ * Running on http://127.0.0.1:5005
+ * Running on http://172.17.0.2:5005
+Press CTRL+C to quit
+ * Restarting with stat
+ * Debugger is active!
+ * Debugger PIN: 315-122-616
+192.168.65.1 - - [26/Aug/2026 22:10:30] "GET / HTTP/1.1" 200 -</code></pre>
+            <p>این تنها وظیفه‌ای بود که همون بار اول، بدون هیچ خطا یا تلاش ناموفقی، درست پیش رفت.</p>
+
+            <h3>وظیفه ۶ — اجرای container در پس‌زمینه و پاک‌سازی</h3>
+            <p>می‌خواستم container رو در پس‌زمینه اجرا کنم تا ترمینالم آزاد بمونه، پس این دستور رو با این توضیح برای خودم برنامه‌ریزی کردم:</p>
+            <pre><code># اجرا در پس‌زمینه با -d (detached)
+docker run -d -p 5000:5000 --name devops-container devops-journey
+
+# توضیح:
+# -d: اجرا در پس‌زمینه (detached mode)
+# --name: نام دلخواه به container میدیم</code></pre>
+
+            <p>اما چیزی که واقعاً تایپ کردم با چیزی که برنامه‌ریزی کرده بودم فرق داشت:</p>
+            <pre><code>docker run -d -p 500:5005 --name devops-container devops-journey</code></pre>
+            <pre><code>281e3fb1fd18f6a6beb9b1c4e11248a8558e4d6e4365498a180d5178f524cf36</code></pre>
+
+            <p><strong>خطای انسانی که اینجا مرتکب شدم:</strong> می‌خواستم پورت 5005 هاست رو به پورت 5005 داخل container متصل کنم (هماهنگ با بقیه اجراهای این پروژه)، اما به‌جای <code>5005</code>، عدد <code>500</code> رو تایپ کردم — یک رقم جا انداختم. چون دستور همچنان اجرا شد و یک container ID چاپ کرد، اول متوجه نشدم؛ چیزی که تایپ کرده بودم از نظر Docker کاملاً معتبر بود، فقط یعنی برنامه روی هاست دیگه از طریق <code>http://localhost:500</code> در دسترس بود، نه <code>:5005</code> که عادتاً انتظارش رو داشتم. این موضوع رو فقط با دقت کردن به خروجی <code>docker ps</code> پایین متوجه شدم.</p>
+
+            <pre><code>docker ps</code></pre>
+            <pre><code>CONTAINER ID   IMAGE            COMMAND            CREATED          STATUS          PORTS                   NAMES
+281e3fb1fd18   devops-journey   "python3 app.py"   51 seconds ago   Up 50 seconds   0.0.0.0:500->5005/tcp   devops-container</code></pre>
+            <p>→ همین‌جا تأیید شد: <code>0.0.0.0:500->5005/tcp</code> — پورت هاست 500 هست، نه 5005.</p>
+
+            <pre><code>docker ps -a</code></pre>
+            <pre><code>CONTAINER ID   IMAGE            COMMAND            CREATED              STATUS                          PORTS                   NAMES
+281e3fb1fd18   devops-journey   "python3 app.py"   About a minute ago   Up About a minute               0.0.0.0:500->5005/tcp   devops-container
+48bc13d9f149   devops-journey   "python3 app.py"   4 minutes ago        Exited (0) About a minute ago                           festive_neumann
+abc3f2c04c8a   4a15a77065df     "python3 app.py"   6 minutes ago        Exited (0) 5 minutes ago                                adoring_tesla
+73447aa058f0   4a15a77065df     "python3 app.py"   11 minutes ago       Exited (0) 6 minutes ago                                elastic_hellman
+1e311e274ad9   4a15a77065df     "python3 app.py"   11 minutes ago       Created</code></pre>
+            <p>→ این خروجی یه چیز دیگه رو هم نشونم داد که تا حالا متوجهش نشده بودم: هر بار که در وظیفه ۵ دستور <code>docker run -p 5005:5005 devops-journey</code> رو در foreground (بدون <code>--name</code> یا <code>--rm</code>) اجرا کرده بودم، بعد از زدن Ctrl+C یک container متوقف‌شده از خودش به‌جا می‌ذاشت — Docker به‌صورت خودکار container رو پاک نمی‌کنه فقط به‌خاطر اینکه متوقفش کردم. پس تا این لحظه چهار تا container باقی‌مونده از اجراهای قبلی داشتم (<code>festive_neumann</code>، <code>adoring_tesla</code>، <code>elastic_hellman</code>، و یکی که اصلاً شروع هم نشده بود، <code>laughing_lewin</code>).</p>
+
+            <pre><code>docker logs devops-container</code></pre>
+            <pre><code> * Serving Flask app 'app'
+ * Debug mode: on
+WARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.
+ * Running on all addresses (0.0.0.0)
+ * Running on http://127.0.0.1:5005
+ * Running on http://172.17.0.2:5005
+Press CTRL+C to quit
+ * Restarting with stat
+ * Debugger is active!
+ * Debugger PIN: 315-122-616</code></pre>
+            <p>→ تأیید شد که خود Flask داخل container کاملاً سالم بود (همیشه داخل container روی پورت 5005 گوش می‌ده — مشکل جابه‌جایی پورت فقط سمت هاست بود، از همون تایپوی <code>-p</code>).</p>
+
+            <pre><code>docker stop devops-container</code></pre>
+            <pre><code>devops-container</code></pre>
+            <pre><code>docker rm devops-container</code></pre>
+            <pre><code>devops-container</code></pre>
+
+            <h4>خطای آخر — تداخل در <code>docker rmi</code></h4>
+            <pre><code>docker rmi devops-journey</code></pre>
+            <p><span class="result-fail">شکست خوردم:</span></p>
+            <pre><code>Error response from daemon: conflict: unable to delete devops-journey:latest (must be forced) - container 48bc13d9f149 is using its referenced image 027d2c4ab6e5</code></pre>
+
+            <p><strong>تلاش ناموفق:</strong> سعی کردم با کشتن خود Docker مشکل رو حل کنم:</p>
+            <pre><code>killall Docker</code></pre>
+            <pre><code>No matching processes belonging to you were found</code></pre>
+            <p>→ این کار نه کمکی کرد و نه اصلاً ایده درستی بود — <code>killall Docker</code> نه container ای پاک می‌کنه نه image ای، و روی macOS، Docker Desktop اصلاً با یک پردازش به اسم دقیق <code>Docker</code> اجرا نمی‌شه، پس این دستور چیزی برای match کردن پیدا نکرد.</p>
+
+            <pre><code>docker rmi devops-journey</code></pre>
+            <p>→ بازم امتحان کردم، ولی چون واقعاً چیزی که مشکل رو ایجاد کرده بود دست‌نخورده باقی مونده بود، همون خطای قبلی دوباره تکرار شد:</p>
+            <pre><code>Error response from daemon: conflict: unable to delete devops-journey:latest (must be forced) - container 48bc13d9f149 is using its referenced image 027d2c4ab6e5</code></pre>
+
+            <p><strong>تشخیص خطا (دلیل واقعی مشکل):</strong> خود پیام خطا دقیقاً می‌گه مشکل چیه: Docker تا وقتی هر container ای — حتی یک container متوقف‌شده — به یک image اشاره داشته باشه، اجازه پاک کردن اون image رو نمی‌ده. من فقط <code>devops-container</code> رو پاک کرده بودم، اما همون‌طور که در خروجی <code>docker ps -a</code> بالا دیدم، هنوز چهار تا container متوقف‌شده/ساخته‌شده دیگه (<code>festive_neumann</code>، <code>adoring_tesla</code>، <code>elastic_hellman</code>، <code>laughing_lewin</code>) از اجراهای قبلی وظیفه ۵ باقی مونده بودن که همه از همون image ساخته شده بودن. <code>festive_neumann</code> (با شناسه <code>48bc13d9f149</code>) که مستقیماً تو پیام خطا اسمش اومده بود، یکی از همین‌ها بود.</p>
+
+            <p><strong>راه‌حل:</strong></p>
+            <pre><code>docker ps -a</code></pre>
+            <p>→ تأیید کردم که این چهار container باقی‌مونده هنوز وجود دارن.</p>
+            <pre><code>docker rm 48bc13d9f149 abc3f2c04c8a 73447aa058f0 1e311e274ad9</code></pre>
+            <pre><code>48bc13d9f149
+abc3f2c04c8a
+73447aa058f0
+1e311e274ad9</code></pre>
+            <p>→ همه‌شون رو پاک کردم.</p>
+            <pre><code>docker rmi devops-journey</code></pre>
+            <p>→ <span class="result-ok">موفقیت:</span></p>
+            <pre><code>Untagged: devops-journey:latest
+Deleted: sha256:027d2c4ab6e5829b7ee11c7c2362d1b02d4c7f56920e71205301d3279f1ececd</code></pre>
+
+            <p><strong>نتیجه‌ای که ازش گرفتم:</strong> این جور تداخل‌های <code>docker rmi</code> تقریباً همیشه یعنی یک container متوقف‌شده (نه فقط در حال اجرا) هنوز به image اشاره داره. راه‌حل اینه که با <code>docker ps -a</code> (نه فقط <code>docker ps</code>) همه containerهایی که ازش استفاده می‌کنن رو پیدا کنم و با <code>docker rm</code> پاکشون کنم، بعد <code>docker rmi</code> موفق می‌شه. کشتن پردازش Docker Desktop هیچ ربطی به این مشکل نداره و حلش نمی‌کنه.</p>
+
             <h3>خلاصه خطاهای واقعی رخ‌داده</h3>
             <table class="log-table">
                 <tr><th>#</th><th>خطا</th><th>علت</th><th>راه‌حل</th></tr>
@@ -352,6 +491,8 @@ Port 5005 is in use by another program.</code></pre>
                 <tr><td>۵</td><td><code>uv venv</code> فاقد pip بود</td><td><code>uv venv</code> به‌طور پیش‌فرض بدون pip ساخته می‌شود</td><td><code>uv pip install pip</code></td></tr>
                 <tr><td>۶</td><td><code>Address already in use</code> روی پورت 5005</td><td>یک پردازش باقی‌مانده از اجرای دستی قبلی هنوز به پورت متصل بود</td><td>پیدا کردن PID ها با <code>lsof</code>، تلاش برای kill (که قبلاً خودشان بسته شده بودند)، و اجرای مجدد</td></tr>
                 <tr><td>۷</td><td><code>TemplateNotFound: index.html</code></td><td>پوشه به‌جای <code>templates</code> (که مورد نیاز Flask است)، <code>template</code> نام‌گذاری شده بود</td><td><code>mv template templates</code></td></tr>
+                <tr><td>۸</td><td>پورت اشتباه در <code>docker run -d -p 500:5005 ...</code></td><td>تایپو — به‌جای <code>5005</code>، <code>500</code> تایپ کردم</td><td>از طریق خروجی <code>docker ps</code> متوجه شدم؛ چون بعداً container متوقف و پاک شد، نیازی به اصلاح جداگانه نبود</td></tr>
+                <tr><td>۹</td><td>تداخل در <code>docker rmi devops-journey</code></td><td>چهار container متوقف‌شده باقی‌مانده از اجراهای قبلی (وظیفه ۵) هنوز به image اشاره داشتند</td><td><code>docker rm</code> روی هر چهار شناسه container (پیدا شده با <code>docker ps -a</code>)، سپس <code>docker rmi devops-journey</code> موفق شد</td></tr>
             </table>
         </section>
 

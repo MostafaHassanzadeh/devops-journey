@@ -334,6 +334,273 @@ task titles.
 
 ---
 
+## Task 5 — Containerize the app with Docker
+
+Docker Desktop was already installed on my machine, so I created a file
+named `dockerfile` in the project root:
+
+```dockerfile
+# استفاده از تصویر پایه Python 3.12 (سبک و سریع)
+FROM python:3.12-slim
+
+# تنظیم working directory داخل container
+WORKDIR /app
+
+# کپی کردن فایل requirements.txt اول (برای استفاده از کش لایه‌ها)
+COPY requirements.txt .
+
+# نصب وابستگی‌ها
+RUN pip install --no-cache-dir -r requirements.txt
+
+# کپی کردن تمام کدهای پروژه به container
+COPY . .
+
+# پورت 5005 رو برای خارج از container باز میکنیم
+EXPOSE 5005
+
+# دستور اجرای برنامه
+CMD ["python3", "app.py"]
+```
+
+### Commands I ran
+
+```bash
+docker build -t devops-journey .
+```
+→ Succeeded on the **first try**, no errors:
+```
+[+] Building 80.4s (10/10) FINISHED
+ => [internal] load build definition from dockerfile
+ => [internal] load metadata for docker.io/library/python:3.12-slim
+ => [1/5] FROM docker.io/library/python:3.12-slim@sha256:7a8b475...
+ => [internal] load build context
+ => [2/5] WORKDIR /app
+ => [3/5] COPY requirements.txt .
+ => [4/5] RUN pip install --no-cache-dir -r requirements.txt
+ => [5/5] COPY . .
+ => exporting to image
+ => => naming to docker.io/library/devops-journey:latest
+```
+
+```bash
+docker images
+```
+→ Confirmed the image was built:
+```
+REPOSITORY       TAG       IMAGE ID       CREATED              SIZE
+devops-journey   latest    4a15a77065df   About a minute ago   246MB
+```
+
+```bash
+docker run -p 5005:5005 devops-journey
+```
+`-p 5005:5005` maps port 5005 on the host machine to port 5005 inside the
+container.
+
+→ Success — Flask came up correctly inside the container:
+```
+ * Serving Flask app 'app'
+ * Debug mode: on
+WARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.
+ * Running on all addresses (0.0.0.0)
+ * Running on http://127.0.0.1:5005
+ * Running on http://172.17.0.2:5005
+Press CTRL+C to quit
+ * Restarting with stat
+ * Debugger is active!
+ * Debugger PIN: 315-122-616
+192.168.65.1 - - [26/Aug/2026 22:10:30] "GET / HTTP/1.1" 200 -
+```
+
+This was the one task that went smoothly the first time, with no errors
+or failed attempts.
+
+### Related updates
+Also updated the app to reflect this task being done:
+- `templates/index.html`: marked the Docker task item as ✅ done, mirrored
+  this Task 5 write-up into the on-page "Session Log" section (in Persian,
+  first person, same style as the rest of that section).
+- `app.py`: bumped `task_count` passed to the template from `3` to `4`.
+
+---
+
+## Task 6 — Run the container detached, then clean it up
+
+### Commands I ran, in order
+
+I wanted to run the container in the background instead of tying up my
+terminal, so I planned this:
+
+```bash
+# اجرا در پس‌زمینه با -d (detached)
+docker run -d -p 5000:5000 --name devops-container devops-journey
+
+# توضیح:
+# -d: اجرا در پس‌زمینه (detached mode)
+# --name: نام دلخواه به container میدیم
+```
+
+But what I actually typed was different from what I'd planned:
+
+```bash
+docker run -d -p 500:5005 --name devops-container devops-journey
+```
+```
+281e3fb1fd18f6a6beb9b1c4e11248a8558e4d6e4365498a180d5178f524cf36
+```
+
+**Human error I made here:** I meant to map host port `5005` to container
+port `5005` (to match every other run in this project), but I typed `500`
+instead of `5005` — dropped a digit. I didn't catch it right away because
+the command still succeeded and printed a container ID; nothing about `-p
+500:5005` is invalid, it just means the app was only reachable on the host
+at `http://localhost:500`, not `:5005` as I'd expect from habit. I noticed
+it only after looking closely at the `docker ps` output below.
+
+```bash
+docker ps
+```
+```
+CONTAINER ID   IMAGE            COMMAND            CREATED          STATUS          PORTS                   NAMES
+281e3fb1fd18   devops-journey   "python3 app.py"   51 seconds ago   Up 50 seconds   0.0.0.0:500->5005/tcp   devops-container
+```
+→ Confirms it: `0.0.0.0:500->5005/tcp` — host port 500, not 5005.
+
+```bash
+docker ps -a
+```
+```
+CONTAINER ID   IMAGE            COMMAND            CREATED              STATUS                          PORTS                   NAMES
+281e3fb1fd18   devops-journey   "python3 app.py"   About a minute ago   Up About a minute               0.0.0.0:500->5005/tcp   devops-container
+48bc13d9f149   devops-journey   "python3 app.py"   4 minutes ago        Exited (0) About a minute ago                           festive_neumann
+abc3f2c04c8a   4a15a77065df     "python3 app.py"   6 minutes ago        Exited (0) 5 minutes ago                                adoring_tesla
+73447aa058f0   4a15a77065df     "python3 app.py"   11 minutes ago       Exited (0) 6 minutes ago                                elastic_hellman
+1e311e274ad9   4a15a77065df     "python3 app.py"   11 minutes ago       Created
+```
+→ This also surfaced something I hadn't noticed building up: every earlier
+`docker run -p 5005:5005 devops-journey` (Task 5, run in the foreground
+without `--name` or `--rm`) left a stopped container behind once I hit
+Ctrl+C — Docker doesn't delete a container automatically just because I
+stopped it. So by this point I had four leftover containers
+(`festive_neumann`, `adoring_tesla`, `elastic_hellman`, and one that never
+even started, `laughing_lewin`) sitting around from earlier runs.
+
+```bash
+docker logs devops-container
+```
+```
+ * Serving Flask app 'app'
+ * Debug mode: on
+WARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.
+ * Running on all addresses (0.0.0.0)
+ * Running on http://127.0.0.1:5005
+ * Running on http://172.17.0.2:5005
+Press CTRL+C to quit
+ * Restarting with stat
+ * Debugger is active!
+ * Debugger PIN: 315-122-616
+```
+→ Confirmed Flask itself was healthy inside the container (it always binds
+to 5005 internally — the port mismatch was only on the host side, from the
+`-p` typo above).
+
+```bash
+docker stop devops-container
+```
+```
+devops-container
+```
+
+```bash
+docker rm devops-container
+```
+```
+devops-container
+```
+
+### Error — `docker rmi` conflict
+
+```bash
+docker rmi devops-journey
+```
+**Result:** FAILED.
+```
+Error response from daemon: conflict: unable to delete devops-journey:latest (must be forced) - container 48bc13d9f149 is using its referenced image 027d2c4ab6e5
+```
+
+**Failed attempt:** tried to force things by killing Docker itself:
+```bash
+killall Docker
+```
+```
+No matching processes belonging to you were found
+```
+→ This didn't help and wasn't even the right idea — `killall Docker`
+doesn't remove containers or images, and on macOS Docker Desktop doesn't
+run under a process literally named `Docker` anyway, so the command had
+nothing to match.
+
+```bash
+docker rmi devops-journey
+```
+→ Ran it again anyway. Same conflict, unchanged, because nothing about the
+actual blocker had been touched:
+```
+Error response from daemon: conflict: unable to delete devops-journey:latest (must be forced) - container 48bc13d9f149 is using its referenced image 027d2c4ab6e5
+```
+
+### How I diagnosed it
+
+The error message says exactly what's wrong: Docker won't delete an image
+while *any* container still references it — even a stopped one. I'd only
+removed `devops-container`, but the `docker ps -a` output above still
+showed four more stopped/created containers (`festive_neumann`,
+`adoring_tesla`, `elastic_hellman`, `laughing_lewin`) left over from
+earlier `docker run` calls in Task 5 that were built from the same image.
+`festive_neumann` (`48bc13d9f149`) — named directly in the error — was one
+of them.
+
+### How I fixed it
+
+```bash
+docker ps -a
+```
+→ Confirmed the four leftover containers were still there.
+
+```bash
+docker rm 48bc13d9f149 abc3f2c04c8a 73447aa058f0 1e311e274ad9
+```
+```
+48bc13d9f149
+abc3f2c04c8a
+73447aa058f0
+1e311e274ad9
+```
+→ Removed all of them.
+
+```bash
+docker ps -a
+```
+→ Empty — no containers left referencing the image.
+
+```bash
+docker rmi devops-journey
+```
+→ Success:
+```
+Untagged: devops-journey:latest
+Deleted: sha256:027d2c4ab6e5829b7ee11c7c2362d1b02d4c7f56920e71205301d3279f1ececd
+```
+
+### Takeaway
+`docker rmi` conflicts like this almost always mean a stopped container
+(not just a running one) is still holding a reference to the image. The
+fix is `docker rm` on every container using it — checked with
+`docker ps -a`, not just `docker ps` — before `docker rmi` will succeed.
+Killing the Docker Desktop process is unrelated to this and doesn't fix it.
+
+---
+
 ## Summary of real errors I ran into
 
 | # | Error | Cause | Fix |
@@ -345,3 +612,5 @@ task titles.
 | 5 | `uv venv` has no `pip` | `uv venv` is pip-less by default | `uv pip install pip` inside the activated venv |
 | 6 | `Address already in use` on port 5005 | Stale/leftover Python process from an earlier manual run still bound to the port | Identified PIDs via `lsof -nP -i :5005`, killed them (found already exited), restarted app |
 | 7 | `jinja2.exceptions.TemplateNotFound: index.html` | Templates folder was named `template` instead of Flask's required `templates` | `mv template templates` |
+| 8 | `docker run -d -p 500:5005 ...` mapped the wrong host port | Typo — typed `500` instead of `5005` | Noticed via `docker ps` output; documented, no fix needed since the container was later stopped and removed anyway |
+| 9 | `docker rmi devops-journey` conflict | Four stopped/leftover containers from earlier `docker run` calls (Task 5) still referenced the image | `docker rm` on all four leftover container IDs (found via `docker ps -a`), then `docker rmi devops-journey` succeeded |
