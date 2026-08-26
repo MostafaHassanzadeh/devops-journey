@@ -1,0 +1,363 @@
+<!-- templates/index.html -->
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ title }}</title>
+    <style>
+        body {
+            font-family: 'Vazir', Tahoma, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #2c3e50;
+            border-bottom: 3px solid #3498db;
+            padding-bottom: 10px;
+        }
+        .task-count {
+            background: #3498db;
+            color: white;
+            padding: 5px 15px;
+            border-radius: 20px;
+            display: inline-block;
+        }
+        .tasks {
+            margin-top: 20px;
+        }
+        .task {
+            background: #ecf0f1;
+            padding: 10px;
+            margin: 5px 0;
+            border-radius: 5px;
+        }
+        .task.done {
+            background: #d5f5e3;
+            border-right: 4px solid #27ae60;
+        }
+        .subtasks {
+            list-style: none;
+            margin: 8px 0 0;
+            padding-right: 20px;
+        }
+        .subtasks li {
+            font-size: 13px;
+            color: #555;
+            padding: 3px 0;
+        }
+        .badge {
+            display: inline-block;
+            padding: 2px 10px;
+            border-radius: 12px;
+            font-size: 12px;
+            margin-right: 10px;
+        }
+        .badge.done {
+            background: #27ae60;
+            color: white;
+        }
+        .badge.pending {
+            background: #f39c12;
+            color: white;
+        }
+        .footer {
+            margin-top: 30px;
+            text-align: center;
+            color: #7f8c8d;
+            font-size: 14px;
+        }
+        .session-log {
+            margin-top: 35px;
+        }
+        .session-log pre {
+            direction: ltr;
+            text-align: left;
+        }
+        .session-log h2 {
+            color: #2c3e50;
+            border-bottom: 2px solid #3498db;
+            padding-bottom: 8px;
+            margin-top: 30px;
+        }
+        .session-log h3 {
+            color: #34495e;
+            margin-top: 22px;
+            margin-bottom: 6px;
+        }
+        .session-log h4 {
+            color: #34495e;
+            margin: 14px 0 4px;
+            font-size: 14px;
+        }
+        .session-log p, .session-log li {
+            font-size: 14px;
+            line-height: 1.6;
+            color: #333;
+        }
+        .session-log pre {
+            background: #2c3e50;
+            color: #ecf0f1;
+            padding: 12px 15px;
+            border-radius: 6px;
+            overflow-x: auto;
+            font-size: 13px;
+            line-height: 1.5;
+            margin: 8px 0;
+        }
+        .session-log code {
+            font-family: 'SFMono-Regular', Consolas, monospace;
+        }
+        .vim-note {
+            background: #fff8e1;
+            border-right: 4px solid #f39c12;
+            padding: 10px 15px;
+            margin: 15px 0;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        .result-fail {
+            color: #c0392b;
+            font-weight: bold;
+        }
+        .result-ok {
+            color: #27ae60;
+            font-weight: bold;
+        }
+        .log-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+            font-size: 13px;
+        }
+        .log-table th, .log-table td {
+            border: 1px solid #ddd;
+            padding: 8px;
+            text-align: right;
+            vertical-align: top;
+        }
+        .log-table th {
+            background: #3498db;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🚀 DevOps Journey</h1>
+        <p>My personal path to learning DevOps from scratch</p>
+        
+        <div class="task-count">
+            ✅ Tasks Completed: {{ task_count }}
+        </div>
+
+        <div class="tasks">
+            <div class="task done">
+                <span class="badge done">✅</span>
+                راه‌اندازی محیط توسعه (Python + Git)
+                <ul class="subtasks">
+                    <li>• نصب Python 3</li>
+                    <li>• نصب Git</li>
+                    <li>• ساخت محیط مجازی (venv)</li>
+                    <li>• تنظیم Vim به‌عنوان تنها ویرایشگر (بدون VS Code یا GUI)</li>
+                </ul>
+            </div>
+            <div class="task done">
+                <span class="badge done">✅</span>
+                ایجاد مخزن گیت‌هاب
+                <ul class="subtasks">
+                    <li>• ساخت ریپازیتوری در GitHub</li>
+                    <li>• تنظیم فایل .gitignore</li>
+                    <li>• اولین commit</li>
+                    <li>• push به GitHub</li>
+                </ul>
+            </div>
+            <div class="task done">
+                <span class="badge done">✅</span>
+                ساخت اولین وبسایت با Flask
+                <ul class="subtasks">
+                    <li>• نصب Flask</li>
+                    <li>• نوشتن app.py</li>
+                    <li>• طراحی قالب index.html</li>
+                    <li>• اجرای سرور توسعه</li>
+                </ul>
+            </div>
+            <div class="task">
+                <span class="badge pending">⏳</span>
+                کانتینری‌سازی با Docker (مرحله بعد)
+                <ul class="subtasks">
+                    <li>• نصب Docker</li>
+                    <li>• نوشتن Dockerfile</li>
+                    <li>• ساخت image</li>
+                    <li>• اجرای container</li>
+                </ul>
+            </div>
+        </div>
+        
+        <section class="session-log">
+            <h2>📋 مستندات کامل جلسه</h2>
+
+            <div class="vim-note">
+                ⚠️ <strong>نکته مربوط به ویرایشگر:</strong> من این پروژه رو فقط
+                با <strong>Vim و ترمینال</strong> پیش می‌برم — از VS Code یا
+                هیچ ویرایشگر گرافیکی (GUI) استفاده نمی‌کنم و این روند رو در
+                طول کل پروژه ادامه می‌دم.
+            </div>
+
+            <h3>وظیفه ۱ — ساخت محیط مجازی پایتون</h3>
+            <p>هدف: ساخت یک <code>venv</code> با دستور <code>python3 -m venv venv</code>.</p>
+
+            <pre><code>python3 -m venv venv</code></pre>
+            <p><span class="result-fail">شکست خوردم:</span></p>
+            <pre><code>Error: Command '[".../venv/bin/python3.14", "-m", "ensurepip", "--upgrade", "--default-pip"]' returned non-zero exit status 1.</code></pre>
+
+            <h4>تشخیص خطا</h4>
+            <pre><code>python3 --version; which python3; ls -la venv 2>/dev/null</code></pre>
+            <p>→ دیدم پایتون 3.14.7 از Homebrew (<code>/opt/homebrew/bin/python3</code>) نصب است.</p>
+
+            <pre><code>./venv/bin/python3.14 -m ensurepip --upgrade --default-pip 2>&1 | tail -40</code></pre>
+            <p>→ ردیابی خطا (traceback) رو خوندم و دیدم به ماژول داخلی <code>truststore</code> در pip اشاره داره که در تجزیه نسخه macOS ناموفق بوده:</p>
+            <pre><code>File ".../pip/_vendor/truststore/_macos.py", line 22, in &lt;module&gt;
+    _mac_version_info = tuple(map(int, _mac_version.split(".")))
+ValueError: invalid literal for int() with base 10: ''</code></pre>
+
+            <pre><code>sw_vers -productVersion; python3 -c "import platform; print(repr(platform.mac_ver()))"</code></pre>
+            <p>→ دیدم <code>sw_vers</code> به‌درستی <code>26.2</code> را برمی‌گردونه، اما <code>platform.mac_ver()</code> مقدار خالی برمی‌گردونه — یعنی خود سیستم‌عامل مشکلی نداشت، بلکه ماژول <code>platform</code> در پایتون خراب بود.</p>
+
+            <p><strong>تلاش ناموفق:</strong> راه‌حل شناخته‌شده <code>SYSTEM_VERSION_COMPAT</code> رو امتحان کردم:</p>
+            <pre><code>SYSTEM_VERSION_COMPAT=0 python3 -c "import platform; print(repr(platform.mac_ver()))"</code></pre>
+            <p>→ همچنان خالی بود. علت اصلی نبود — کنارش گذاشتم.</p>
+
+            <pre><code>python3 -m pip --version 2>&1 | head -5
+python3 -m pip config list 2>&1
+python3 -c "
+import platform, plistlib
+try:
+    with open('/System/Library/CoreServices/SystemVersion.plist', 'rb') as f:
+        print(plistlib.load(f))
+except Exception as e:
+    print('err', e)
+"</code></pre>
+            <p>→ اینجا بود که علت اصلی واقعی رو پیدا کردم:</p>
+            <pre><code>ImportError: dlopen(.../pyexpat.cpython-314-darwin.so, 0x0002):
+Symbol not found: _XML_SetAllocTrackerActivationThreshold
+Expected in: /usr/lib/libexpat.1.dylib</code></pre>
+            <p>فهمیدم ماژول <code>pyexpat</code> که Homebrew برای پایتون 3.14.7 ساخته بود، به نسخه جدیدتری از API کتابخانه <code>libexpat</code> نسبت به آنچه واقعاً روی macOS 26.2 موجود است لینک شده بود. این مشکل باعث خرابی زنجیره‌ای می‌شه: <code>plistlib</code> ← <code>platform.mac_ver()</code> ← context امن SSL مبتنی بر truststore در pip ← <code>ensurepip</code> ← <code>venv</code>.</p>
+
+            <pre><code>brew list --versions expat python@3.14
+otool -L .../pyexpat.cpython-314-darwin.so
+ls -la /opt/homebrew/opt/expat/lib/</code></pre>
+            <p>→ با این دستورها تأیید کردم: یک نسخه (bottle) خراب از <code>python@3.14</code> در Homebrew برای این نسخه macOS بوده، نه یک مشکل مربوط به پروژه خودم.</p>
+
+            <h4>تلاش‌هایی که برای رفع مشکل کردم</h4>
+            <p><strong>تلاش ناموفق ۱ — نصب مجدد همان نسخه:</strong></p>
+            <pre><code>rm -rf venv && brew reinstall python@3.14</code></pre>
+            <p>→ همان نسخه (bottle) از قبل ساخته‌شده دوباره نصب شد. بررسی کردم و دیدم مشکل حل نشده:</p>
+            <pre><code>python3 -c "import platform; print(platform.mac_ver())"</code></pre>
+            <p>→ همچنان خالی بود.</p>
+
+            <p><strong>تلاش ناموفق ۲ — ساخت از سورس (source):</strong></p>
+            <pre><code>brew reinstall --build-from-source python@3.14</code></pre>
+            <pre><code>FAILED (errors=1, skipped=2)
+test test_time failed
+test test_xml_etree failed (uncaught exception)
+test test_xml_etree_c failed (uncaught exception)
+make: *** [profile-run-stamp] Error 2</code></pre>
+            <p>→ حتی ساخت از سورس هم به همان ناسازگاری <code>expat</code>/XML برخورد کرد — پس فهمیدم یک مشکل در سطح سیستم روی این نسخه macOS 26.2 دارم، نه صرفاً یک bottle خراب.</p>
+
+            <p><strong>راه‌حل نهایی — استفاده از <code>uv</code> به‌جای پایتون خراب 3.14:</strong></p>
+            <pre><code>which uv pyenv 2>&1
+brew list --versions pyenv 2>&1</code></pre>
+            <p>→ دیدم هیچ‌کدام نصب نیستن.</p>
+            <pre><code>brew install uv</code></pre>
+            <p>→ با موفقیت نصب کردم (uv نسخه 0.12.6).</p>
+            <pre><code>uv venv venv</code></pre>
+            <p>→ <code>uv</code> به‌صورت خودکار <strong>پایتون 3.13.9</strong> از Homebrew رو انتخاب کرد (که از باگ نسخه 3.14 تأثیر نمی‌گیره).</p>
+            <pre><code>./venv/bin/python3 -c "import pyexpat, plistlib, platform; print('pyexpat OK'); print(platform.mac_ver())"</code></pre>
+            <p>→ <span class="result-ok">pyexpat OK</span>، <code>('26.2', ('', '', ''), 'arm64')</code> — مشکل رو برطرف کردم.</p>
+
+            <pre><code>source venv/bin/activate && python -m pip --version && python --version && deactivate</code></pre>
+            <p>→ <span class="result-fail">شکست خوردم:</span> <code>No module named pip</code> (چون <code>uv venv</code> به‌طور پیش‌فرض بدون pip ساخته می‌شه).</p>
+            <pre><code>source venv/bin/activate && uv pip install pip && python -m pip --version && python --version && deactivate</code></pre>
+            <p>→ <span class="result-ok">موفق شدم:</span> pip نسخه 26.2.1، پایتون نسخه 3.13.9.</p>
+
+            <h3>وظیفه ۲ — نادیده گرفتن <code>venv/</code> در گیت</h3>
+            <pre><code>cat .gitignore</code></pre>
+            <p>→ دیدم هیچ فایل <code>.gitignore</code> در ریشه پروژه ندارم.</p>
+            <pre><code>ls -la
+cat venv/.gitignore</code></pre>
+            <p>→ متوجه شدم <code>uv venv</code> به‌صورت خودکار یک فایل <code>venv/.gitignore</code> با محتوای تک‌خطی <code>*</code> ساخته که کل پوشه رو از قبل نادیده می‌گیره.</p>
+            <pre><code>git status</code></pre>
+            <p>→ چک کردم و دیدم وضعیت مخزن از قبل تمیز بود — از نظر فنی نیازی به اقدام نبود؛ این موضوع رو یادداشت کردم به‌جای اینکه بی‌خیالش بشم.</p>
+            <p>با این حال تصمیم گرفتم یک <code>.gitignore</code> صریح در ریشه پروژه هم اضافه کنم، برای وضوح بیشتر. با این محتوا ساختم:</p>
+            <pre><code>venv/
+__pycache__/
+*.pyc
+.env</code></pre>
+
+            <h3>وظیفه ۳ — اجرای اپلیکیشن Flask</h3>
+            <pre><code>ls -la</code></pre>
+            <p>→ فایل‌های <code>app.py</code>، <code>requirements.txt</code> و یک پوشه <code>template/</code> که از قبل ساخته بودم رو دیدم (این‌ها رو خارج از این جلسه، با Vim ساخته بودم).</p>
+            <p>قبل از اجرا، محتوای <code>app.py</code> و <code>requirements.txt</code> رو خوندم — یک اپلیکیشن ساده Flask که مسیر <code>/</code> را از طریق <code>render_template('index.html', ...)</code> روی پورت 5005 سرو می‌کنه.</p>
+            <pre><code>source venv/bin/activate && python -m pip show flask 2>&1 | head -3</code></pre>
+            <p>→ دیدم Flask نسخه 3.1.3 از قبل نصب بود — نیازی به نصب نبود.</p>
+
+            <h4>خطای ۱ — پورت قبلاً اشغال شده بود</h4>
+            <pre><code>source venv/bin/activate && python3 app.py</code></pre>
+            <p><span class="result-fail">شکست خوردم:</span></p>
+            <pre><code>Address already in use
+Port 5005 is in use by another program.</code></pre>
+            <p><strong>تشخیص خطا:</strong></p>
+            <pre><code>lsof -nP -i :5005</code></pre>
+            <p>→ دیدم دو پردازش Python (با PID های 23639 و 23641) از قبل روی پورت 5005 در حال گوش دادن بودند — به احتمال زیاد باقی‌مانده از یک اجرای دستی قبلی که در یک پنجره ترمینال دیگه باز گذاشته بودم.</p>
+            <p><strong>راه‌حل</strong> (قبل از kill کردن، اول با <code>lsof</code> مطمئن شدم دقیقاً چه پردازشی هست):</p>
+            <pre><code>kill 23639 23641 2>&1; sleep 1; lsof -nP -i :5005</code></pre>
+            <p>→ هر دو پردازش از قبل خودشون بسته شده بودند (<code>no such process</code>) — پورت آزاد بود.</p>
+            <pre><code>source venv/bin/activate && python3 app.py</code></pre>
+            <p>→ <span class="result-ok">موفقیت</span> — اپلیکیشن روی <code>http://127.0.0.1:5005</code> اجرا شد.</p>
+
+            <h4>خطای ۲ — TemplateNotFound: index.html</h4>
+            <pre><code>curl -s http://127.0.0.1:5005/ | head -30</code></pre>
+            <p><span class="result-fail">شکست خوردم</span> — صفحه دیباگر Werkzeug: <code>jinja2.exceptions.TemplateNotFound: index.html</code></p>
+            <p><strong>تشخیص خطا:</strong></p>
+            <pre><code>ls -la template/</code></pre>
+            <p>→ فهمیدم پوشه قالب‌ها رو به‌اشتباه <code>template</code> (مفرد) نام‌گذاری کرده بودم، در حالی‌که Flask به پوشه‌ای با نام <code>templates</code> (جمع) نیاز داره — یک خطای انسانی از خودم، موقع ساخت پوشه در Vim.</p>
+            <p><strong>راه‌حل:</strong></p>
+            <pre><code>git status --short</code></pre>
+            <p>→ چک کردم و دیدم همه‌چیز هنوز untracked بود، پس می‌تونستم بدون خطر از دست رفتن تاریخچه گیت تغییر نام بدم.</p>
+            <pre><code>mv template templates</code></pre>
+            <pre><code>sleep 1.5 && curl -s http://127.0.0.1:5005/ | head -20</code></pre>
+            <p>→ <span class="result-ok">موفقیت</span> — صفحه به‌درستی نمایش داده شد.</p>
+
+            <h3>وظیفه ۴ — افزودن زیروظیفه‌ها زیر هر عنوان</h3>
+            <p>اولین درخواستی که برای خودم نوشتم مبهم بود ("add all subtask in titles") — قبل از ویرایش، به‌جای اینکه حدس بزنم، دقیق‌تر فکر کردم که منظورم دقیقاً کدوم فایل و کدوم «عنوان‌ها» هست. به این نتیجه رسیدم: چهار مورد وظیفه در فایل <code>templates/index.html</code>. زیر هر وظیفه یک فهرست کوچک از زیروظیفه‌ها اضافه کردم و با دستور زیر بررسی کردم:</p>
+            <pre><code>sleep 1 && curl -s http://127.0.0.1:5005/ | grep -A2 "subtasks" | head -20</code></pre>
+            <p>→ دیدم هر چهار فهرست زیروظیفه به‌درستی زیر عنوان اصلی خودشون نمایش داده شدن.</p>
+
+            <h3>خلاصه خطاهای واقعی رخ‌داده</h3>
+            <table class="log-table">
+                <tr><th>#</th><th>خطا</th><th>علت</th><th>راه‌حل</th></tr>
+                <tr><td>۱</td><td>شکست <code>venv</code> در مرحله <code>ensurepip</code></td><td>ماژول <code>pyexpat</code> در python@3.14 نسخه Homebrew به یک سیمبل ناموجود از <code>libexpat</code> در macOS 26.2 لینک شده بود</td><td>استفاده از <code>uv venv</code> (که پایتون 3.13 را انتخاب کرد)، سپس <code>uv pip install pip</code></td></tr>
+                <tr><td>۲</td><td><code>brew reinstall python@3.14</code> مشکل را حل نکرد</td><td>همان نسخه (bottle) از قبل ساخته‌شده، همان باگ</td><td>در ادامه ساخت از سورس امتحان شد</td></tr>
+                <tr><td>۳</td><td>ساخت با <code>--build-from-source</code> شکست خورد</td><td>ناسازگاری expat/XML در سطح سیستم، حتی در تست‌های خود پایتون هم بازتولید شد</td><td>پایتون 3.14 کنار گذاشته شد و به پایتون 3.13 مدیریت‌شده با uv تغییر داده شد</td></tr>
+                <tr><td>۴</td><td>راه‌حل <code>SYSTEM_VERSION_COMPAT=0</code></td><td>علت واقعی مشکل (عدم تطابق سیمبل در لینکر) را برطرف نمی‌کند</td><td>کنار گذاشته شد</td></tr>
+                <tr><td>۵</td><td><code>uv venv</code> فاقد pip بود</td><td><code>uv venv</code> به‌طور پیش‌فرض بدون pip ساخته می‌شود</td><td><code>uv pip install pip</code></td></tr>
+                <tr><td>۶</td><td><code>Address already in use</code> روی پورت 5005</td><td>یک پردازش باقی‌مانده از اجرای دستی قبلی هنوز به پورت متصل بود</td><td>پیدا کردن PID ها با <code>lsof</code>، تلاش برای kill (که قبلاً خودشان بسته شده بودند)، و اجرای مجدد</td></tr>
+                <tr><td>۷</td><td><code>TemplateNotFound: index.html</code></td><td>پوشه به‌جای <code>templates</code> (که مورد نیاز Flask است)، <code>template</code> نام‌گذاری شده بود</td><td><code>mv template templates</code></td></tr>
+            </table>
+        </section>
+
+        <div class="footer">
+            📅 Started: January 2024 &nbsp;|&nbsp; 🎯 Goal: Complete DevOps Roadmap
+        </div>
+    </div>
+</body>
+</html>
