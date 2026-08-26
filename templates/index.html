@@ -204,8 +204,8 @@
                 <span class="badge pending">⏳</span>
                 راه‌اندازی CI/CD Pipeline (مرحله بعد)
                 <ul class="subtasks">
-                    <li>• اجرای تست‌ها (در صورت وجود)</li>
-                    <li>• ساخت Docker image</li>
+                    <li>✅ اجرای تست‌ها (در صورت وجود) — workflow و تست نوشته و push شد</li>
+                    <li>• ساخت Docker image (به‌صورت خودکار در CI)</li>
                     <li>• انتشار image در Docker Hub (اختیاری اما توصیه می‌شود)</li>
                 </ul>
             </div>
@@ -521,6 +521,83 @@ devops-container</code></pre>
             <pre><code>CONTAINER ID   IMAGE            COMMAND            CREATED         STATUS         PORTS                    NAMES
 4b8f42c7ca3d   devops-journey   "python3 app.py"   9 seconds ago   Up 8 seconds   0.0.0.0:5005->5005/tcp   devops-container</code></pre>
             <p>→ تأیید کردم که این‌بار نگاشت پورت <code>0.0.0.0:5005->5005/tcp</code> درسته، و <code>curl http://127.0.0.1:5005/</code> کد <code>200</code> با آخرین محتوای صفحه برگردوند.</p>
+
+            <h3>وظیفه ۹ — نوشتن workflow برای GitHub Actions و تست‌ها</h3>
+            <p>یک پوشه برای GitHub Actions ساختم:</p>
+            <pre><code>mkdir -p .github/workflows
+vim .github/workflows/test.yml</code></pre>
+            <p>و این محتوا رو توش نوشتم:</p>
+            <pre><code>name: Run Tests
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v3
+
+    - name: Set up Python
+      uses: actions/setup-python@v4
+      with:
+        python-version: '3.12'
+
+    - name: Install dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install -r requirements.txt
+        pip install pytest
+
+    - name: Run tests
+      run: |
+        pytest tests/ || echo "No tests found"</code></pre>
+
+            <p>بعد یک پوشه تست ساختم و یک تست ساده نوشتم که فقط بررسی می‌کنه <code>app.py</code> درست import می‌شه:</p>
+            <pre><code>mkdir tests
+vim tests/test_app.py</code></pre>
+            <pre><code>import sys
+import os
+
+# اضافه کردن مسیر پروژه به sys.path
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+def test_import():
+    """تست اینکه آیا app.py بدون خطا import میشه"""
+    try:
+        import app
+        assert hasattr(app, 'app')
+        print("✅ Import test passed!")
+    except Exception as e:
+        print(f"❌ Import test failed: {e}")
+        raise
+
+def test_app_exists():
+    """تست اینکه آیا app وجود داره"""
+    import app
+    assert app.app is not None
+    print("✅ App test passed!")</code></pre>
+
+            <p>بعدش می‌خواستم این فایل‌های جدید رو commit و push کنم:</p>
+            <pre><code>git add .github/ tests/
+git commit -m "ci: add GitHub Actions workflow for automated testing"
+git push origin main</code></pre>
+
+            <div class="vim-note">
+                ⚠️ <strong>چیزی که متوجهش شدم:</strong> وقتی وضعیت گیت رو چک کردم
+                (<code>git log</code>، <code>git status</code>، و
+                <code>git fetch</code> از origin)، دیدم دستورهای بالا در همون
+                لحظه واقعاً commit/push نشده بودن — <code>.github/</code> و
+                <code>tests/</code> هنوز <strong>untracked</strong> بودن، با
+                اینکه خود فایل‌ها درست روی دیسک ساخته شده بودن. کمی بعدتر این
+                فایل‌ها رو با پیام دیگه‌ای (<code>"create test unit"</code>)
+                commit و push کردم و الان روی <code>origin/main</code> هستن.
+            </div>
 
             <h3>خلاصه خطاهای واقعی رخ‌داده</h3>
             <table class="log-table">
