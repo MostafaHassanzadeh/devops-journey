@@ -209,6 +209,16 @@
                     <li>✅ انتشار image در Docker Hub — بعد از تازه کردن توکن، workflow با موفقیت اجرا شد</li>
                 </ul>
             </div>
+            <div class="task">
+                <span class="badge pending">⏳</span>
+                فاز ۵ — استقرار (Deployment) با Render.com (مرحله بعد)
+                <ul class="subtasks">
+                    <li>• ساخت اکانت Render و اتصال به گیت‌هاب</li>
+                    <li>✅ نوشتن <code>render.yaml</code></li>
+                    <li>• ساخت Web Service در Render dashboard و اتصال مخزن</li>
+                    <li>• تست آدرس نهایی (<code>https://devops-journey.onrender.com</code>)</li>
+                </ul>
+            </div>
         </div>
         
         <section class="session-log">
@@ -765,6 +775,38 @@ docker pull mostafahass/devops-journey:latest</code></pre>
                 <tr><td>arm64</td><td>linux</td><td>48,536,892 bytes</td></tr>
             </table>
             <p>→ <span class="result-ok">تأیید نهایی</span> — تگ <code>latest</code> واقعاً شامل هر دو image (amd64 و arm64) روی Docker Hub هست.</p>
+
+            <h3>وظیفه ۱۲ — شروع فاز ۵: آماده‌سازی استقرار با Render.com</h3>
+            <p>برای فاز بعدی می‌خوام برنامه رو روی یک سرویس رایگان (Render.com) مستقر کنم. طبق برنامه‌ای که برای خودم نوشتم، اول یک فایل <code>render.yaml</code> ساختم:</p>
+            <pre><code>vim render.yaml</code></pre>
+
+            <div class="vim-note">
+                ⚠️ <strong>ناسازگاری‌هایی که موقع نوشتن متوجهشون شدم:</strong>
+                <ul style="margin-top:8px;">
+                    <li>توی یادداشت‌هام دو نسخه از <code>render.yaml</code> نوشته بودم که با هم فرق داشتن — یکی <code>PORT: 5005</code> و یکی <code>PORT: 5000</code>. چک کردم و دیدم <code>app.py</code> واقعاً روی پورت <strong>5005</strong> اجرا می‌شه (هم توی <code>app.run(...)</code> و هم <code>EXPOSE 5005</code> توی dockerfile) — پس اگه از <code>5000</code> استفاده می‌کردم، Render ترافیک رو به پورتی می‌فرستاد که هیچی روش گوش نمی‌داد و استقرار fail می‌شد. از <code>5005</code> استفاده کردم.</li>
+                    <li><code>dockerfilePath: ./Dockerfile</code> نوشته بودم (D بزرگ)، ولی خود فایل توی پروژه با حروف کوچیک، یعنی <code>dockerfile</code>، هست. چون Render روی لینوکس اجرا می‌شه (سیستم فایل حساس به بزرگی/کوچکی حروف)، این باعث می‌شد فایل پیدا نشه. اصلاحش کردم به <code>./dockerfile</code>.</li>
+                    <li>آدرس repo رو هم از <code>your-username</code> (placeholder) به آدرس واقعی مخزن خودم اصلاح کردم.</li>
+                </ul>
+            </div>
+
+            <p>محتوای نهایی <code>render.yaml</code>:</p>
+            <pre><code>services:
+  - type: web
+    name: devops-journey
+    runtime: docker
+    repo: https://github.com/MostafaHassanzadeh/devops-journey
+    plan: free
+    dockerfilePath: ./dockerfile
+    envVars:
+      - key: PORT
+        value: 5005</code></pre>
+
+            <pre><code>git add render.yaml
+git commit -m "deploy: add render.yaml for deployment"
+git push origin main</code></pre>
+            <p>→ <span class="result-ok">موفقیت</span> — commit <code>6449584</code> با موفقیت push شد.</p>
+
+            <p><strong>باقی‌مونده — کاری که فقط خودم می‌تونم انجام بدم:</strong> ساخت اکانت Render، اتصال به گیت‌هاب، و ساخت Web Service از داخل dashboard خود Render، همه از طریق مرورگر و اکانت شخصی من انجام می‌شن — از این‌جا بهشون دسترسی مستقیم ندارم. بعد از این‌که این مراحل رو خودم انجام دادم، می‌تونم آدرس نهایی (مثلاً <code>https://devops-journey.onrender.com</code>) رو بدم تا با <code>curl</code> تستش کنم.</p>
 
             <h3>خلاصه خطاهای واقعی رخ‌داده</h3>
             <table class="log-table">

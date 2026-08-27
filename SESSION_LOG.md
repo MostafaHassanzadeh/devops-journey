@@ -1016,6 +1016,60 @@ GET https://hub.docker.com/v2/repositories/mostafahass/devops-journey/tags/lates
 
 ---
 
+## Task 12 — Start Phase 5: preparing deployment on Render.com
+
+For the next phase I want to deploy the app on a free hosting service
+(Render.com). Following the plan I'd written for myself, I first created a
+`render.yaml`:
+
+```bash
+vim render.yaml
+```
+
+**Inconsistencies I caught while writing it:**
+- My own notes had two different versions of `render.yaml` — one with
+  `PORT: 5005`, one with `PORT: 5000`. I checked and `app.py` actually
+  runs on port **5005** (both in `app.run(...)` and `EXPOSE 5005` in the
+  dockerfile) — if I'd used `5000`, Render would route traffic to a port
+  nothing was listening on and the deploy would fail. Used `5005`.
+- I'd written `dockerfilePath: ./Dockerfile` (capital D), but the actual
+  file in the project is lowercase, `dockerfile`. Since Render runs on
+  Linux (case-sensitive filesystem), that would fail to find the file.
+  Fixed it to `./dockerfile`.
+- Also fixed the repo URL from the `your-username` placeholder to my
+  actual repo address.
+
+Final `render.yaml`:
+
+```yaml
+services:
+  - type: web
+    name: devops-journey
+    runtime: docker
+    repo: https://github.com/MostafaHassanzadeh/devops-journey
+    plan: free
+    dockerfilePath: ./dockerfile
+    envVars:
+      - key: PORT
+        value: 5005
+```
+
+```bash
+git add render.yaml
+git commit -m "deploy: add render.yaml for deployment"
+git push origin main
+```
+→ Success — pushed as commit `6449584`.
+
+**What's left — something only I can do myself:** creating a Render
+account, connecting GitHub, and creating the Web Service from Render's own
+dashboard all happen through a browser and my personal account — not
+something reachable from here. Once I've done that myself, I can hand over
+the resulting URL (e.g. `https://devops-journey.onrender.com`) to test with
+`curl`.
+
+---
+
 ## Summary of real errors I ran into
 
 | # | Error | Cause | Fix |
