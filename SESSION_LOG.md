@@ -961,6 +961,44 @@ step:
         tags: ${{ secrets.DOCKER_USERNAME }}/devops-journey:latest
 ```
 
+After committing and pushing, the workflow re-ran automatically. This time
+it took noticeably longer since it had to build both amd64 and arm64
+(arm64 via QEMU emulation on the amd64 runner). I polled the API instead
+of assuming it would just work:
+
+```
+GET https://api.github.com/repos/MostafaHassanzadeh/devops-journey/actions/runs/33026408003
+```
+→ `status: completed`, `conclusion: success`.
+
+To be sure, I checked the image's manifest directly:
+
+```bash
+docker manifest inspect mostafahass/devops-journey:latest
+```
+→ Both `"architecture": "amd64"` and `"architecture": "arm64"` were
+present in the manifest list.
+
+Then removed my old amd64-only local copy and pulled again, this time
+**without** the `--platform` flag:
+
+```bash
+docker rmi mostafahass/devops-journey:latest
+docker pull mostafahass/devops-journey:latest
+```
+→ Success — Docker automatically picked the arm64 variant on its own, no
+need to force the platform anymore.
+
+```bash
+docker inspect mostafahass/devops-journey:latest --format '{{.Architecture}}/{{.Os}}'
+```
+```
+arm64/linux
+```
+
+Confirmed: the architecture mismatch from the previous task is fully
+resolved.
+
 ---
 
 ## Summary of real errors I ran into

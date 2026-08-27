@@ -741,6 +741,22 @@ git push origin main</code></pre>
         platforms: linux/amd64,linux/arm64
         tags: ${{ secrets.DOCKER_USERNAME }}/devops-journey:latest{% endraw %}</code></pre>
 
+            <p>بعد از commit و push، workflow خودش دوباره اجرا شد. این‌بار چون باید هم amd64 و هم arm64 رو (با emulation از طریق QEMU) build می‌کرد، بیشتر از قبل طول کشید. با poll کردن API صبر کردم تا کامل بشه:</p>
+            <pre><code>GET https://api.github.com/repos/MostafaHassanzadeh/devops-journey/actions/runs/33026408003</code></pre>
+            <p>→ <span class="result-ok">status: completed, conclusion: success</span></p>
+
+            <p>برای اطمینان، خود manifest چندمعماری‌ای image رو هم چک کردم:</p>
+            <pre><code>docker manifest inspect mostafahass/devops-journey:latest</code></pre>
+            <p>→ هم <code>"architecture": "amd64"</code> و هم <code>"architecture": "arm64"</code> توی manifest list بودن.</p>
+
+            <p>بعد کپی محلی قدیمی (که فقط amd64 بود) رو پاک کردم و دوباره <strong>بدون</strong> فلگ <code>--platform</code> pull کردم:</p>
+            <pre><code>docker rmi mostafahass/devops-journey:latest
+docker pull mostafahass/devops-journey:latest</code></pre>
+            <p>→ <span class="result-ok">موفقیت</span> — این‌بار Docker خودش به‌صورت خودکار نسخه arm64 رو انتخاب کرد، بدون اینکه من مجبور باشم معماری رو صریح مشخص کنم.</p>
+            <pre><code>{% raw %}docker inspect mostafahass/devops-journey:latest --format '{{.Architecture}}/{{.Os}}'{% endraw %}</code></pre>
+            <pre><code>arm64/linux</code></pre>
+            <p>تأیید شد: مشکل معماری وظیفه قبل کاملاً حل شد.</p>
+
             <h3>خلاصه خطاهای واقعی رخ‌داده</h3>
             <table class="log-table">
                 <tr><th>#</th><th>خطا</th><th>علت</th><th>راه‌حل</th></tr>
