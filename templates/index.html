@@ -757,6 +757,15 @@ docker pull mostafahass/devops-journey:latest</code></pre>
             <pre><code>arm64/linux</code></pre>
             <p>تأیید شد: مشکل معماری وظیفه قبل کاملاً حل شد.</p>
 
+            <p>در نهایت، مستقیم خود Docker Hub رو هم چک کردم تا مطمئن بشم هر دو معماری واقعاً اونجا منتشر شدن:</p>
+            <pre><code>GET https://hub.docker.com/v2/repositories/mostafahass/devops-journey/tags/latest</code></pre>
+            <table class="log-table">
+                <tr><th>Architecture</th><th>OS</th><th>Size</th></tr>
+                <tr><td>amd64</td><td>linux</td><td>48,254,591 bytes</td></tr>
+                <tr><td>arm64</td><td>linux</td><td>48,536,892 bytes</td></tr>
+            </table>
+            <p>→ <span class="result-ok">تأیید نهایی</span> — تگ <code>latest</code> واقعاً شامل هر دو image (amd64 و arm64) روی Docker Hub هست.</p>
+
             <h3>خلاصه خطاهای واقعی رخ‌داده</h3>
             <table class="log-table">
                 <tr><th>#</th><th>خطا</th><th>علت</th><th>راه‌حل</th></tr>

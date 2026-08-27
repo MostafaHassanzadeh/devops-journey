@@ -999,6 +999,21 @@ arm64/linux
 Confirmed: the architecture mismatch from the previous task is fully
 resolved.
 
+Finally, checked Docker Hub directly to make sure both architectures were
+really published there:
+
+```
+GET https://hub.docker.com/v2/repositories/mostafahass/devops-journey/tags/latest
+```
+
+| Architecture | OS | Size |
+|---|---|---|
+| amd64 | linux | 48,254,591 bytes |
+| arm64 | linux | 48,536,892 bytes |
+
+→ Final confirmation — the `latest` tag really does contain both images
+(amd64 and arm64) on Docker Hub.
+
 ---
 
 ## Summary of real errors I ran into
