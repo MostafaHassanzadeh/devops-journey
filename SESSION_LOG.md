@@ -922,6 +922,47 @@ arm64 support later, I'd need to add multi-platform output to the workflow
 
 ---
 
+## Task 11 — Add multi-platform build for arm64
+
+Did exactly what I noted above — edited the workflow file:
+
+```bash
+vim .github/workflows/docker-publish.yml
+```
+
+Two changes: added a `docker/setup-qemu-action` step before Buildx
+(GitHub's runner is amd64 itself, so building for arm64 on it needs
+emulation), and added `platforms: linux/amd64,linux/arm64` to the build
+step:
+
+```yaml
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v3
+
+    - name: Set up QEMU
+      uses: docker/setup-qemu-action@v3
+
+    - name: Set up Docker Buildx
+      uses: docker/setup-buildx-action@v2
+
+    - name: Login to Docker Hub
+      uses: docker/login-action@v2
+      with:
+        username: ${{ secrets.DOCKER_USERNAME }}
+        password: ${{ secrets.DOCKER_TOKEN }}
+
+    - name: Build and push
+      uses: docker/build-push-action@v4
+      with:
+        context: .
+        push: true
+        platforms: linux/amd64,linux/arm64
+        tags: ${{ secrets.DOCKER_USERNAME }}/devops-journey:latest
+```
+
+---
+
 ## Summary of real errors I ran into
 
 | # | Error | Cause | Fix |

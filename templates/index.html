@@ -713,6 +713,34 @@ git push origin main</code></pre>
             <p>→ <span class="result-ok">موفقیت</span> — image با موفقیت pull شد.</p>
             <p>این یک محدودیت شناخته‌شده‌ست، نه یک باگ فوری برای حل کردن: اگه بعداً بخوام native روی arm64 هم build/pull کنم، باید توی workflow از قابلیت multi-platform build خود <code>docker/build-push-action</code> (با <code>platforms: linux/amd64,linux/arm64</code>) استفاده کنم.</p>
 
+            <h3>وظیفه ۱۱ — افزودن multi-platform build برای arm64</h3>
+            <p>همون کاری که تو خلاصه بالا گفته بودم رو انجام دادم — فایل workflow رو ویرایش کردم:</p>
+            <pre><code>vim .github/workflows/docker-publish.yml</code></pre>
+            <p>دو تغییر دادم: یک مرحله <code>docker/setup-qemu-action</code> قبل از Buildx اضافه کردم (چون runner گیت‌هاب خودش amd64 هست و برای build کردن arm64 روش، به emulation نیاز داره)، و به مرحله build یک <code>platforms: linux/amd64,linux/arm64</code> اضافه کردم:</p>
+            <pre><code>{% raw %}    steps:
+    - name: Checkout code
+      uses: actions/checkout@v3
+
+    - name: Set up QEMU
+      uses: docker/setup-qemu-action@v3
+
+    - name: Set up Docker Buildx
+      uses: docker/setup-buildx-action@v2
+
+    - name: Login to Docker Hub
+      uses: docker/login-action@v2
+      with:
+        username: ${{ secrets.DOCKER_USERNAME }}
+        password: ${{ secrets.DOCKER_TOKEN }}
+
+    - name: Build and push
+      uses: docker/build-push-action@v4
+      with:
+        context: .
+        push: true
+        platforms: linux/amd64,linux/arm64
+        tags: ${{ secrets.DOCKER_USERNAME }}/devops-journey:latest{% endraw %}</code></pre>
+
             <h3>خلاصه خطاهای واقعی رخ‌داده</h3>
             <table class="log-table">
                 <tr><th>#</th><th>خطا</th><th>علت</th><th>راه‌حل</th></tr>
