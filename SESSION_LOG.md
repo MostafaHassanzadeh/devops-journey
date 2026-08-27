@@ -864,13 +864,61 @@ means one of:
 - stray whitespace/newline got pasted in along with the token
 - the token itself is invalid or already revoked
 
-This is still an **open, unresolved item** — the secrets live in GitHub
-repo settings, which I don't have direct access to from here, so I need to
-go re-check/re-set `DOCKER_USERNAME` and `DOCKER_TOKEN` myself under
-Settings → Secrets and variables → Actions (ideally with a freshly
-generated token, since I'm treating the previous one as compromised), then
-manually re-trigger the workflow from the Actions tab (`workflow_dispatch`
-is enabled in the file for exactly this).
+To fix it, I generated a completely fresh token on Docker Hub (since I was
+treating the old one as compromised), updated the `DOCKER_TOKEN` secret on
+GitHub with the new value, and clicked **Run workflow** on the Actions tab
+to re-trigger it manually.
+
+### Result — it worked this time
+
+Instead of just assuming it was fixed, I checked again through the API:
+
+```
+GET https://api.github.com/repos/MostafaHassanzadeh/devops-journey/actions/runs/33023198949/jobs
+```
+```
+1. Set up job              — success
+2. Checkout code           — success
+3. Set up Docker Buildx    — success
+4. Login to Docker Hub     — success
+5. Build and push          — success
+6-10. cleanup/post steps   — success
+```
+→ Success — `Login to Docker Hub` and `Build and push` both passed this
+time.
+
+I also checked Docker Hub itself to confirm the repo really existed:
+```
+GET https://hub.docker.com/v2/repositories/mostafahass/devops-journey/
+```
+→ `mostafahass/devops-journey` existed, with `last_updated` matching the
+workflow run time.
+
+Finally, I tested that the image was actually pullable on my own machine:
+
+```bash
+docker pull mostafahass/devops-journey:latest
+```
+**Result:** FAILED.
+```
+Error response from daemon: no matching manifest for linux/arm64/v8 in the manifest list entries: no match for platform in manifest: not found
+```
+
+**Diagnosis:** the workflow runs on GitHub's `ubuntu-latest` runner, which
+only builds for `linux/amd64` — I never configured multi-platform builds
+in `docker/build-push-action`. My machine is Apple Silicon (arm64), so
+Docker couldn't find a matching manifest for its own architecture.
+
+**Fix:** pulled the amd64 image explicitly (Docker Desktop can run it via
+emulation):
+```bash
+docker pull --platform linux/amd64 mostafahass/devops-journey:latest
+```
+→ Success — image pulled.
+
+This is a known limitation, not something urgent to fix: if I want native
+arm64 support later, I'd need to add multi-platform output to the workflow
+(`platforms: linux/amd64,linux/arm64` in `docker/build-push-action`).
 
 ---
 
@@ -887,3 +935,5 @@ is enabled in the file for exactly this).
 | 7 | `jinja2.exceptions.TemplateNotFound: index.html` | Templates folder was named `template` instead of Flask's required `templates` | `mv template templates` |
 | 8 | `docker run -d -p 500:5005 ...` mapped the wrong host port | Typo — typed `500` instead of `5005` | Noticed via `docker ps` output; documented, no fix needed since the container was later stopped and removed anyway |
 | 9 | `docker rmi devops-journey` conflict | Four stopped/leftover containers from earlier `docker run` calls (Task 5) still referenced the image | `docker rm` on all four leftover container IDs (found via `docker ps -a`), then `docker rmi devops-journey` succeeded |
+| 10 | `Login to Docker Hub` failed in the workflow | `DOCKER_TOKEN` secret was invalid or not set correctly | Generated a fresh token on Docker Hub, updated the secret, manually re-ran the workflow from the Actions tab |
+| 11 | `docker pull` failed with `no matching manifest for linux/arm64/v8` | Image was only built for `linux/amd64` in CI (GitHub's runner), but my machine is arm64 (Apple Silicon) | `docker pull --platform linux/amd64 ...` |

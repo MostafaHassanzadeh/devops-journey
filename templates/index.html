@@ -200,13 +200,13 @@
                     <li>• اجرای container</li>
                 </ul>
             </div>
-            <div class="task">
-                <span class="badge pending">⏳</span>
-                راه‌اندازی CI/CD Pipeline (مرحله بعد)
+            <div class="task done">
+                <span class="badge done">✅</span>
+                راه‌اندازی CI/CD Pipeline
                 <ul class="subtasks">
                     <li>✅ اجرای تست‌ها (در صورت وجود) — workflow و تست نوشته و push شد</li>
-                    <li>• ساخت Docker image (به‌صورت خودکار در CI)</li>
-                    <li>⚠️ انتشار image در Docker Hub — workflow نوشته شد، ولی اجرا با شکست در مرحله Login مواجه شد (حل‌نشده)</li>
+                    <li>✅ ساخت Docker image (به‌صورت خودکار در CI)</li>
+                    <li>✅ انتشار image در Docker Hub — بعد از تازه کردن توکن، workflow با موفقیت اجرا شد</li>
                 </ul>
             </div>
         </div>
@@ -686,7 +686,32 @@ git push origin main</code></pre>
                 <li>موقع کپی/پیست توکن، فاصله یا خط جدید اضافه اومده</li>
                 <li>خود توکن نامعتبر یا revoke شده</li>
             </ul>
-            <p>این یک مورد باز و حل‌نشده‌ست — چون تنظیمات Secrets توی گیت‌هاب هستن و من از این‌جا بهشون دسترسی مستقیم ندارم، باید خودم توی Settings ← Secrets and variables ← Actions مقدار این دو Secret رو (ترجیحاً با توکن تازه، چون توکن قبلی رو compromise‌شده در نظر گرفتم) دوباره چک/ست کنم و بعد از تب Actions، workflow رو دستی دوباره اجرا کنم (چون <code>workflow_dispatch</code> توی فایل فعاله).</p>
+            <p>برای حلش، توی Docker Hub یک توکن کاملاً تازه ساختم (چون توکن قبلی رو compromise‌شده در نظر گرفته بودم)، Secret <code>DOCKER_TOKEN</code> رو توی گیت‌هاب با مقدار جدید آپدیت کردم، و از تب Actions روی دکمه <strong>Run workflow</strong> کلیک کردم تا workflow دستی دوباره اجرا بشه.</p>
+
+            <h4>نتیجه — این‌بار موفق شد</h4>
+            <p>به‌جای اینکه فقط حدس بزنم درست شده، دوباره از طریق API چک کردم:</p>
+            <pre><code>GET https://api.github.com/repos/MostafaHassanzadeh/devops-journey/actions/runs/33023198949/jobs</code></pre>
+            <pre><code>1. Set up job              — success
+2. Checkout code           — success
+3. Set up Docker Buildx    — success
+4. Login to Docker Hub     — success
+5. Build and push          — success
+6-10. مراحل پایانی         — success</code></pre>
+            <p>→ <span class="result-ok">موفقیت</span> — این‌بار مرحله <code>Login to Docker Hub</code> و <code>Build and push</code> هر دو موفق شدن.</p>
+
+            <p>بعد خود Docker Hub رو هم چک کردم که واقعاً ریپازیتوری ساخته شده:</p>
+            <pre><code>GET https://hub.docker.com/v2/repositories/mostafahass/devops-journey/</code></pre>
+            <p>→ ریپازیتوری <code>mostafahass/devops-journey</code> واقعاً وجود داشت، با <code>last_updated</code> منطبق با زمان اجرای workflow.</p>
+
+            <p>در نهایت خودم روی سیستمم امتحان کردم که image واقعاً قابل pull هست:</p>
+            <pre><code>docker pull mostafahass/devops-journey:latest</code></pre>
+            <p><span class="result-fail">شکست خوردم:</span></p>
+            <pre><code>Error response from daemon: no matching manifest for linux/arm64/v8 in the manifest list entries: no match for platform in manifest: not found</code></pre>
+            <p><strong>تشخیص:</strong> workflow روی runner گیت‌هاب (<code>ubuntu-latest</code>) اجرا می‌شه که فقط معماری <code>linux/amd64</code> رو build می‌کنه، چون هیچ تنظیم multi-platform توی <code>docker/build-push-action</code> نذاشته بودم. سیستم من مک با تراشه Apple Silicon (arm64) هست، پس Docker نتونست manifest منطبق با معماری خودش پیدا کنه.</p>
+            <p><strong>راه‌حل:</strong> صریحاً معماری رو مشخص کردم (Docker Desktop می‌تونه image های amd64 رو از طریق emulation اجرا کنه):</p>
+            <pre><code>docker pull --platform linux/amd64 mostafahass/devops-journey:latest</code></pre>
+            <p>→ <span class="result-ok">موفقیت</span> — image با موفقیت pull شد.</p>
+            <p>این یک محدودیت شناخته‌شده‌ست، نه یک باگ فوری برای حل کردن: اگه بعداً بخوام native روی arm64 هم build/pull کنم، باید توی workflow از قابلیت multi-platform build خود <code>docker/build-push-action</code> (با <code>platforms: linux/amd64,linux/arm64</code>) استفاده کنم.</p>
 
             <h3>خلاصه خطاهای واقعی رخ‌داده</h3>
             <table class="log-table">
@@ -700,6 +725,8 @@ git push origin main</code></pre>
                 <tr><td>۷</td><td><code>TemplateNotFound: index.html</code></td><td>پوشه به‌جای <code>templates</code> (که مورد نیاز Flask است)، <code>template</code> نام‌گذاری شده بود</td><td><code>mv template templates</code></td></tr>
                 <tr><td>۸</td><td>پورت اشتباه در <code>docker run -d -p 500:5005 ...</code></td><td>تایپو — به‌جای <code>5005</code>، <code>500</code> تایپ کردم</td><td>از طریق خروجی <code>docker ps</code> متوجه شدم؛ چون بعداً container متوقف و پاک شد، نیازی به اصلاح جداگانه نبود</td></tr>
                 <tr><td>۹</td><td>تداخل در <code>docker rmi devops-journey</code></td><td>چهار container متوقف‌شده باقی‌مانده از اجراهای قبلی (وظیفه ۵) هنوز به image اشاره داشتند</td><td><code>docker rm</code> روی هر چهار شناسه container (پیدا شده با <code>docker ps -a</code>)، سپس <code>docker rmi devops-journey</code> موفق شد</td></tr>
+                <tr><td>۱۰</td><td>شکست <code>Login to Docker Hub</code> در workflow</td><td>Secret <code>DOCKER_TOKEN</code> نامعتبر یا ست‌نشده بود</td><td>ساخت توکن تازه در Docker Hub، آپدیت Secret، اجرای دستی دوباره workflow از تب Actions</td></tr>
+                <tr><td>۱۱</td><td><code>docker pull</code> با خطای <code>no matching manifest for linux/arm64/v8</code></td><td>image توی CI فقط برای <code>linux/amd64</code> build شده بود (runner گیت‌هاب)، ولی سیستم من arm64 (Apple Silicon) هست</td><td><code>docker pull --platform linux/amd64 ...</code></td></tr>
             </table>
         </section>
 
