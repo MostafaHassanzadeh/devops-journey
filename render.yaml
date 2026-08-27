@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: devops-journey
+    runtime: docker
+    repo: https://github.com/MostafaHassanzadeh/devops-journey
+    plan: free
+    dockerfilePath: ./dockerfile
+    envVars:
+      - key: PORT
+        value: 5005
