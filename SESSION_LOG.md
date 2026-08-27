@@ -1070,7 +1070,140 @@ the resulting URL (e.g. `https://devops-journey.onrender.com`) to test with
 
 ---
 
-## Summary of real errors I ran into
+## Task 13 — Fix the Docker Hub token leak, then finally deploy on Render.com
+
+### Goal
+Two things left over from Tasks 10 and 12: I still needed to replace the
+Docker Hub token I'd typed into a chat message (and was treating as
+compromised), and I still needed to actually create the Render account
+and Web Service myself, since that part only happens through my own
+browser session and personal account.
+
+### Part A — Rotating the leaked Docker Hub token
+
+Since I'd typed the real `github-actions` token value out in plaintext
+earlier, I couldn't just leave it in place — even though it was never
+committed to git, plaintext-in-a-chat-log is still exposure I don't want
+to carry forward.
+
+1. Went to Docker Hub → Account Settings → Personal access tokens.
+2. 2. Deleted (revoked) the old `github-actions` token — the "Delete access
+   3.    token" confirmation screen explicitly warns this invalidates any
+   4.   Docker client currently authenticated with it.
+   5.   3. Generated a brand new token, same name (`github-actions`), but this
+        4.    time picked **Read & Write** instead of the old **Read, Write,
+        5.   Delete** — no reason to keep delete-level access on a token that only
+        6.      ever needs to push images.
+        7.  4. Updated the `DOCKER_TOKEN` secret on GitHub (Settings → Secrets and
+            5.    variables → Actions) with the new value.
+            6.
+              Tried adding `DOCKER_USERNAME` again too, out of caution:
+              ```
+              Failed to add secret, a secret with the same name (DOCKER_USERNAME) already exists.
+              ```
+              So that one was already there from Task 10 — nothing lost. Re-ran the
+              failed `Build and Push Docker Image` run (Actions tab → **Re-run failed
+              jobs**), expecting it to pass now that the token was fresh.
+
+              **Result: FAILED again**, same error as before:
+              ```
+              Error: Error response from daemon: Get "https://registry-1.docker.io/v2/": unauthorized: incorrect username or password
+              ```
+
+              ### How I diagnosed it
+
+              A fresh, valid token still failing at `Login to Docker Hub` meant the
+              token itself probably wasn't the problem this time — more likely the
+              *other* half of the login, `DOCKER_USERNAME`, had a bad value in it from
+              whenever I originally typed it in. GitHub secrets are write-only (you can
+              never view the current value, only overwrite it), so there was no way to
+              inspect it — only to overwrite it and test again.
+
+              ### How I fixed it
+
+              Opened `DOCKER_USERNAME` → Edit, and retyped it explicitly as
+              `mostafahass` (my actual Docker Hub username, confirmed against the
+              Docker Hub URL itself: `app.docker.com/accounts/mostafahass/...`). Saved
+              it — GitHub confirmed with "Secret updated." Re-ran the failed job again.
+
+              **Result: SUCCESS.** `Login to Docker Hub` passed, `Build and push`
+              finished in ~24s. So the real root cause behind both this failure and the
+              original Task 10 failure wasn't the token at all — it was a bad
+              `DOCKER_USERNAME` value that had been sitting there the whole time.
+
+              ### Outcome (Part A)
+              Confirmed on Docker Hub itself: `mostafahass/devops-journey` showed a
+              fresh push, timestamped right at the re-run time — the image really did
+              get rebuilt and republished with the rotated, least-privilege token.
+
+              ### Part B — Actually deploying on Render.com
+
+              This was the piece I'd flagged in Task 12 as "something only I can do
+              myself." Went to `dashboard.render.com` and signed up.
+
+              **Step 1 — Email verification blocked me at first.** Render sent a
+              verification link to `mostafaa.hasanzadeh@gmail.com` and wouldn't let me
+              into the dashboard until I clicked it. Checked my inbox, clicked the
+              link, came back — landed straight on Render's "Create a new Service"
+              screen.
+
+              **Step 2 — Chose Web Service**, then on the source-code step picked
+              **Public Git Repository** instead of connecting my GitHub account through
+              OAuth — `devops-journey` is public, so pasting
+              `https://github.com/MostafaHassanzadeh/devops-journey` directly worked
+              fine and skipped an account-linking step I didn't need.
+
+              **Step 3 — Render auto-detected Flask**, but a few auto-filled fields
+              were wrong for my actual setup and I had to fix them:
+              - **Language** defaulted to `Python 3` — switched it to `Docker`, since
+              -   I'm deploying via my `dockerfile`, not Render's native Python
+              -     buildpack.
+              - - **Dockerfile Path** defaulted to `.` (placeholder text says it
+                -   normally defaults to `./Dockerfile`) — same capitalization mismatch as
+                -     Task 12's `render.yaml` fix. My actual file is lowercase `dockerfile`
+                -   at the repo root, so I set this explicitly to `./dockerfile`.
+                -   - **Region** defaulted to `Ohio (US East)` — changed it to
+                    -   `Frankfurt (EU Central)`, much closer to me than any US region.
+                    -   - **Compute Plan** had `Starter` ($7/month) highlighted by default — had
+                        -   to explicitly click **Free** ($0/month, 512 MB / 0.1 CPU) instead,
+                        -     since this is a personal learning project, not something that needs
+                        -   Render's paid uptime guarantees.
+                        -   - Added one environment variable, `PORT=5005`, to match the port already
+                            -   baked into `app.py`, the `dockerfile`, and `render.yaml`.
+                            -
+                            -   **Step 4 — Clicked Deploy Web Service.**
+                            -
+                            -   ### Verifying it actually worked, instead of assuming
+                            -
+                            -   Watched the live deploy log rather than trusting a green checkmark
+                            -   blindly:
+                            -   ```
+                                Successfully installed Flask-3.1.3 Jinja2-3.1.6 MarkupSafe-3.0.3 Werkzeug-3.1.8 ...
+                                ==> Deploying...
+                                ==> Setting WEB_CONCURRENCY=1 by default, based on available CPUs in the instance
+                                * Serving Flask app 'app'
+                                * Running on http://10.194.49.171:5005
+                                127.0.0.1 - - [27/Aug/2026 00:51:36] "HEAD / HTTP/1.1" 200 -
+                                ==> Your service is live 🎉
+                                127.0.0.1 - - [27/Aug/2026 00:51:39] "GET / HTTP/1.1" 200 -
+                                ==> Available at your primary URL https://devops-journey-b34p.onrender.com
+                                ```
+                                That `GET / HTTP/1.1 200` line is Render's own health check hitting my
+                                app right after boot — real proof the container started, bound to port
+                                5005 correctly, and served a `200` on `/`, not just that the build step
+                                succeeded.
+
+                                ### Outcome (Part B)
+                                The app is live at **https://devops-journey-b34p.onrender.com**. One
+                                thing to keep in mind going forward: this is the **Free** plan, so
+                                Render explicitly warns the instance "will spin down with inactivity,
+                                which can delay requests by 50 seconds or more" — the first request
+                                after a quiet period will be slow while it cold-starts. Not a bug, just
+                                the tradeoff for $0/month.
+
+                                ---
+
+                                ## Summary of real errors I ran into
 
 | # | Error | Cause | Fix |
 |---|-------|-------|-----|
@@ -1085,3 +1218,5 @@ the resulting URL (e.g. `https://devops-journey.onrender.com`) to test with
 | 9 | `docker rmi devops-journey` conflict | Four stopped/leftover containers from earlier `docker run` calls (Task 5) still referenced the image | `docker rm` on all four leftover container IDs (found via `docker ps -a`), then `docker rmi devops-journey` succeeded |
 | 10 | `Login to Docker Hub` failed in the workflow | `DOCKER_TOKEN` secret was invalid or not set correctly | Generated a fresh token on Docker Hub, updated the secret, manually re-ran the workflow from the Actions tab |
 | 11 | `docker pull` failed with `no matching manifest for linux/arm64/v8` | Image was only built for `linux/amd64` in CI (GitHub's runner), but my machine is arm64 (Apple Silicon) | `docker pull --platform linux/amd64 ...` |
+| 12 | `Login to Docker Hub` failed again even after rotating the token | `DOCKER_USERNAME` secret held a bad value, unrelated to the token — GitHub secrets are write-only so I couldn't just inspect it | Overwrote `DOCKER_USERNAME` with the correct value (`mostafahass`), re-ran the job |
+| 13 | Render's Dockerfile Path field defaulted to `.` / `./Dockerfile` | Same lowercase-`dockerfile`-vs-capital-`Dockerfile` mismatch as Task 12's `render.yaml` fix | Set the field explicitly to `./dockerfile` before deploying |
