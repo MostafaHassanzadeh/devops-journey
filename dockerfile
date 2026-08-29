@@ -13,7 +13,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 # کپی کردن تمام کدهای پروژه به container
 COPY . .
 
-# پورت 5000 رو برای خارج از container باز میکنیم
+# پورت 5005 رو برای خارج از container باز میکنیم
 EXPOSE 5005
 
 # دستور اجرای برنامه
